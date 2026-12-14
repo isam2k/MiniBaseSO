@@ -403,11 +403,10 @@ namespace MiniBase
                 bool doSettle,
                 uint simSeed,
                 BinaryWriter writer,
-                ref Sim.Cell[] cells,
-                ref Sim.DiseaseCell[] dc,
+                ref WorldgenSimData simData,
                 int baseId,
                 ref List<WorldTrait> placedStoryTraits,
-                bool isStartingWorld)
+                bool isStartingWorld = false)
             {
                 if (!MoonletData.IsMiniBaseWorld(__instance))
                 {
@@ -421,8 +420,7 @@ namespace MiniBase
                         writer,
                         simSeed,
                         baseId,
-                        out cells,
-                        out dc);
+                        ref simData);
                     __result = true;
                 }
                 catch (Exception e)

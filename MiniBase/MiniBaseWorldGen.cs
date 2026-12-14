@@ -24,8 +24,7 @@ namespace MiniBase
             BinaryWriter writer,
             uint simSeed,
             int baseId,
-            out Sim.Cell[] cells,
-            out Sim.DiseaseCell[] dc)
+            ref WorldgenSimData simData)
         {
             var moonletData = new MoonletData(gen);
             var options = MiniBaseOptions.Instance;
@@ -56,16 +55,16 @@ namespace MiniBase
             SetBiomes(gen.data.overworldCells, moonletData);
 
             // Rewrite of WorldGen.RenderToMap function, which calls the default terrain and border generation, places features, and spawns flora and fauna
-            cells = new Sim.Cell[Grid.CellCount];
-            var bgTemp = new float[Grid.CellCount];
-            dc = new Sim.DiseaseCell[Grid.CellCount];
+            simData.cells = new Sim.Cell[Grid.CellCount];
+            simData.backwallCells = new Sim.SimBackwall[Grid.CellCount];
+            simData.diseaseCells = new Sim.DiseaseCell[Grid.CellCount];
 
             // Initialize terrain
             updateProgressFn(
                 global::STRINGS.UI.WORLDGEN.CLEARINGLEVEL.key,
                 0f,
                 WorldGenProgressStages.Stages.ClearingLevel);
-            ClearTerrain(cells, bgTemp, dc);
+            ClearTerrain(ref simData);
             updateProgressFn(
                 global::STRINGS.UI.WORLDGEN.CLEARINGLEVEL.key,
                 1f,
@@ -79,8 +78,7 @@ namespace MiniBase
             var biomeCells = DrawCustomTerrain(
                 moonletData,
                 gen.data,
-                cells,
-                dc,
+                ref simData,
                 noiseMap,
                 out var coreCells);
             updateProgressFn(global::STRINGS.UI.WORLDGEN.PROCESSING.key, 0.9f,
@@ -150,13 +148,13 @@ namespace MiniBase
                     coverElement = moonletData.Biome.DefaultElement();
                     PlaceGeyser(
                         gen.data,
-                        cells,
+                        ref simData,
                         options.FeatureWest,
                         new Vector2I(moonletData.Left() + 2, _random.Next(geyserMinY, geyserMaxY + 1)),
                         coverElement);
                     PlaceGeyser(
                         gen.data,
-                        cells,
+                        ref simData,
                         options.FeatureEast,
                         new Vector2I(moonletData.Right() - 4, _random.Next(geyserMinY, geyserMaxY + 1)),
                         coverElement);
@@ -166,10 +164,18 @@ namespace MiniBase
                     }
 
                     var bottomGeyserPos = new Vector2I(_random.Next(geyserMinX, geyserMaxX + 1), moonletData.Bottom());
-                    PlaceGeyser(gen.data, cells, options.FeatureSouth, bottomGeyserPos, coverElement);
+                    PlaceGeyser(
+                        gen.data,
+                        ref simData,
+                        options.FeatureSouth,
+                        bottomGeyserPos,
+                        coverElement);
 
                     // teleporters
-                    reservedCells.UnionWith(PlaceWarpPortals(gen.data, cells, moonletData));
+                    reservedCells.UnionWith(PlaceWarpPortals(
+                        gen.data,
+                        ref simData,
+                        moonletData));
 
                     if (moonletData.HasCore &&
                         moonletData.CoreBiome == MiniBaseCoreBiomeProfiles.RadioactiveCoreProfile)
@@ -181,11 +187,11 @@ namespace MiniBase
                         bottomGeyserPos.y += 1;
                         coverElement = ElementLoader.FindElementByHash(SimHashes.Wolframite);
 
-                        cells[Grid.XYToCell(bottomGeyserPos.x, bottomGeyserPos.y)].SetValues(
+                        simData.cells[Grid.XYToCell(bottomGeyserPos.x, bottomGeyserPos.y)].SetValues(
                             coverElement,
                             GetPhysicsData(coverElement, 1f, moonletData.Biome.DefaultTemperature),
                             ElementLoader.elements);
-                        cells[Grid.XYToCell(bottomGeyserPos.x + 1, bottomGeyserPos.y)].SetValues(
+                        simData.cells[Grid.XYToCell(bottomGeyserPos.x + 1, bottomGeyserPos.y)].SetValues(
                             coverElement,
                             GetPhysicsData(coverElement, 1f, moonletData.Biome.DefaultTemperature),
                             ElementLoader.elements);
@@ -197,7 +203,7 @@ namespace MiniBase
                         {
                             for (var y = 0; y < 3; y++)
                             {
-                                cells[Grid.XYToCell(bottomGeyserPos.x + x, bottomGeyserPos.y + 1 + y)]
+                                simData.cells[Grid.XYToCell(bottomGeyserPos.x + x, bottomGeyserPos.y + 1 + y)]
                                     .SetValues(coverElement, physicsData, ElementLoader.elements);
                             }
                         }
@@ -214,7 +220,7 @@ namespace MiniBase
                     break;
                 case Moonlet.Second:
                     // teleporters
-                    reservedCells.UnionWith(PlaceWarpPortals(gen.data, cells, moonletData));
+                    reservedCells.UnionWith(PlaceWarpPortals(gen.data, ref simData, moonletData));
 
                     // geysers
                     geyserMinX = moonletData.Left() + MiniBaseOptions.CornerSize + 2;
@@ -224,7 +230,7 @@ namespace MiniBase
                     coverElement = moonletData.Biome.DefaultElement();
                     PlaceGeyser(
                         gen.data,
-                        cells,
+                        ref simData,
                         FeatureType.OilReservoir,
                         new Vector2I(moonletData.Left() + 2, _random.Next(geyserMinY, geyserMaxY + 1)),
                         coverElement,
@@ -232,7 +238,7 @@ namespace MiniBase
                         false);
                     PlaceGeyser(
                         gen.data,
-                        cells,
+                        ref simData,
                         FeatureType.OilReservoir,
                         new Vector2I(moonletData.Right() - 4, _random.Next(geyserMinY, geyserMaxY + 1)),
                         coverElement,
@@ -245,7 +251,7 @@ namespace MiniBase
 
                     PlaceGeyser(
                         gen.data,
-                        cells,
+                        ref simData,
                         FeatureType.Volcano,
                         new Vector2I(_random.Next(geyserMinX, geyserMaxX + 1), moonletData.Bottom()),
                         coverElement);
@@ -270,7 +276,7 @@ namespace MiniBase
                         moonletData.Left() + (moonletData.Width() / 2) - 1,
                         moonletData.Bottom() + (moonletData.Height() / 4) + 2);
                     coverElement = ElementLoader.FindElementByHash(SimHashes.Niobium);
-                    PlaceGeyser(gen.data, cells, FeatureType.Niobium, startPos, coverElement);
+                    PlaceGeyser(gen.data, ref simData, FeatureType.Niobium, startPos, coverElement);
 
                     // Replace niobium near the surface with obsidian
                     coverElement = ElementLoader.FindElementByHash(SimHashes.Obsidian);
@@ -279,9 +285,9 @@ namespace MiniBase
                     {
                         for (var y = moonletData.Top(); y >= (moonletData.Top() - (3 * moonletData.Height() / 4)); y--)
                         {
-                            if (ElementLoader.elements[cells[Grid.XYToCell(x, y)].elementIdx].id == SimHashes.Niobium)
+                            if (ElementLoader.elements[simData.cells[Grid.XYToCell(x, y)].elementIdx].id == SimHashes.Niobium)
                             {
-                                cells[Grid.XYToCell(x, y)].SetValues(coverElement, physicsData, ElementLoader.elements);
+                                simData.cells[Grid.XYToCell(x, y)].SetValues(coverElement, physicsData, ElementLoader.elements);
                             }
                         }
                     }
@@ -294,7 +300,7 @@ namespace MiniBase
                 global::STRINGS.UI.WORLDGEN.DRAWWORLDBORDER.key,
                 0f,
                 WorldGenProgressStages.Stages.DrawWorldBorder);
-            var borderCells = DrawCustomWorldBorders(moonletData, cells);
+            var borderCells = DrawCustomWorldBorders(moonletData, ref simData);
             biomeCells.ExceptWith(borderCells);
             coreCells.ExceptWith(borderCells);
             updateProgressFn(
@@ -308,9 +314,7 @@ namespace MiniBase
                 gen.Settings,
                 writer,
                 simSeed,
-                ref cells,
-                ref bgTemp,
-                ref dc,
+                ref simData,
                 updateProgressFn,
                 gen.data,
                 templateSpawnTargets,
@@ -332,14 +336,14 @@ namespace MiniBase
                 global::STRINGS.UI.WORLDGEN.PLACINGCREATURES.key,
                 0f,
                 WorldGenProgressStages.Stages.PlacingCreatures);
-            PlaceSpawnables(cells, gen.data.gameSpawnData.pickupables, moonletData.Biome, biomeCells, reservedCells);
+            PlaceSpawnables(ref simData, gen.data.gameSpawnData.pickupables, moonletData.Biome, biomeCells, reservedCells);
             updateProgressFn(
                 global::STRINGS.UI.WORLDGEN.PLACINGCREATURES.key,
                 0.5f,
                 WorldGenProgressStages.Stages.PlacingCreatures);
             if (moonletData.HasCore)
             {
-                PlaceSpawnables(cells, gen.data.gameSpawnData.pickupables, moonletData.CoreBiome, coreCells, reservedCells);
+                PlaceSpawnables(ref simData, gen.data.gameSpawnData.pickupables, moonletData.CoreBiome, coreCells, reservedCells);
             }
 
             updateProgressFn(
@@ -380,14 +384,16 @@ namespace MiniBase
                     cell.tags.Add(tag);
                 }
 
-                var site = new Diagram.Site();
-                site.id = cellId++;
-                site.poly = bs; // bounds of the overworld cell
+                var site = new Diagram.Site
+                {
+                    id = cellId++,
+                    poly = bs // bounds of the overworld cell
+                };
                 site.position = site.poly.Centroid();
                 overworldCells.Add(new TerrainCellLogged(cell, site, new Dictionary<Tag, int>()));
             });
 
-            // Vertices of the liveable area (octogon)
+            // Vertices of the liveable area (octagon)
             var cornerSize = MiniBaseOptions.Instance.TeleporterPlacement == WarpPlacementType.Corners
                 ? 0
                 : MiniBaseOptions.CornerSize;
@@ -467,17 +473,14 @@ namespace MiniBase
         /// <summary>
         /// From WorldGen.RenderToMap
         /// </summary>
-        /// <param name="cells"></param>
-        /// <param name="bgTemp"></param>
-        /// <param name="dc"></param>
-        private static void ClearTerrain(Sim.Cell[] cells, float[] bgTemp, Sim.DiseaseCell[] dc)
+        /// <param name="simData"></param>
+        private static void ClearTerrain(ref WorldgenSimData simData)
         {
-            var vacuum = ElementLoader.FindElementByHash(SimHashes.Vacuum);
-            for (var i = 0; i < cells.Length; ++i)
+            for (var i = 0; i < simData.cells.Length; ++i)
             {
-                cells[i].SetValues(vacuum, ElementLoader.elements);
-                bgTemp[i] = -1f;
-                dc[i] = new Sim.DiseaseCell()
+                simData.cells[i].SetValues(WorldGen.vacuumElement, ElementLoader.elements);
+                simData.backwallCells[i].SetValues(WorldGen.vacuumElement.idx, 0f, -1f);
+                simData.diseaseCells[i] = new Sim.DiseaseCell()
                 {
                     diseaseIdx = byte.MaxValue
                 };
@@ -489,16 +492,14 @@ namespace MiniBase
         /// </summary>
         /// <param name="moonletData"></param>
         /// <param name="data"></param>
-        /// <param name="cells"></param>
-        /// <param name="dc"></param>
+        /// <param name="simData"></param>
         /// <param name="noiseMap"></param>
         /// <param name="coreCells"></param>
         /// <returns></returns>
         private static ISet<Vector2I> DrawCustomTerrain(
             MoonletData moonletData,
             Data data,
-            Sim.Cell[] cells,
-            Sim.DiseaseCell[] dc,
+            ref WorldgenSimData simData,
             float[,] noiseMap,
             out ISet<Vector2I> coreCells)
         {
@@ -515,33 +516,6 @@ namespace MiniBase
             {
                 return biomeCells;
             }
-
-            // Using a smooth noisemap, map the noise values to elements via the element band profile
-            var setTerrain = new Action<MiniBaseBiomeProfile, ISet<Vector2I>>((biome, positions) =>
-            {
-                var diseaseDb = Db.Get().Diseases;
-                var diseaseDict = new Dictionary<DiseaseID, byte>()
-                {
-                    { DiseaseID.None, byte.MaxValue },
-                    { DiseaseID.Slimelung, diseaseDb.GetIndex(diseaseDb.SlimeGerms.id) },
-                    { DiseaseID.FoodPoisoning, diseaseDb.GetIndex(diseaseDb.FoodGerms.id) },
-                };
-
-                foreach (var pos in positions)
-                {
-                    var e = noiseMap[pos.x, pos.y];
-                    var bandInfo = biome.GetBand(e);
-                    var element = bandInfo.GetElement();
-                    var elementData = biome.GetPhysicsData(bandInfo);
-                    var cell = Grid.PosToCell(pos);
-                    cells[cell].SetValues(element, elementData, ElementLoader.elements);
-                    dc[cell] = new Sim.DiseaseCell()
-                    {
-                        diseaseIdx = Db.Get().Diseases.GetIndex(diseaseDict[bandInfo.Disease]),
-                        elementCount = _random.Next(10000, 1000000),
-                    };
-                }
-            });
 
             // Main biome
             var relativeLeft = moonletData.Left();
@@ -571,8 +545,8 @@ namespace MiniBase
                 }
             }
 
-            setTerrain(moonletData.Biome, biomeCells);
-            setTerrain(moonletData.Biome, sideCells);
+            SetTerrain(ref simData, noiseMap, moonletData.Biome, biomeCells);
+            SetTerrain(ref simData, noiseMap, moonletData.Biome, sideCells);
 
             if (!moonletData.HasCore)
             {
@@ -612,11 +586,11 @@ namespace MiniBase
             }
 
             coreCells.ExceptWith(abyssaliteCells);
-            setTerrain(moonletData.CoreBiome, coreCells);
+            SetTerrain(ref simData, noiseMap, moonletData.CoreBiome, coreCells);
 
             foreach (var abyssaliteCell in abyssaliteCells)
             {
-                cells[Grid.PosToCell(abyssaliteCell)].SetValues(WorldGen.katairiteElement, ElementLoader.elements);
+                simData.cells[Grid.PosToCell(abyssaliteCell)].SetValues(WorldGen.katairiteElement, ElementLoader.elements);
             }
 
             biomeCells.ExceptWith(coreCells);
@@ -628,9 +602,9 @@ namespace MiniBase
         /// Rewrite of WorldGen.DrawWorldBorder
         /// </summary>
         /// <param name="moonletData"></param>
-        /// <param name="cells"></param>
+        /// <param name="simData"></param>
         /// <returns>Set of border cells.</returns>
-        private static ISet<Vector2I> DrawCustomWorldBorders(MoonletData moonletData, Sim.Cell[] cells)
+        private static ISet<Vector2I> DrawCustomWorldBorders(MoonletData moonletData, ref WorldgenSimData simData)
         {
             var options = MiniBaseOptions.Instance;
 
@@ -643,27 +617,6 @@ namespace MiniBase
 
             var borderMat = WorldGen.unobtaniumElement;
 
-            var addBorderCell = new Action<int, int, Element>((x, y, e) =>
-            {
-                var cell = Grid.XYToCell(x, y);
-                if (Grid.IsValidCell(cell))
-                {
-                    borderCells.Add(new Vector2I(x, y));
-                    cells[cell].SetValues(e, ElementLoader.elements);
-                }
-            });
-
-            var addBorderCells = new Action<int, int, int, int, Element>((xMin, xMax, yMin, yMax, e) =>
-            {
-                for (var x = xMin; x < xMax; x++)
-                {
-                    for (var y = yMin; y < yMax; y++)
-                    {
-                        addBorderCell(x, y, e);
-                    }
-                }
-            });
-
             // Top and bottom borders
             for (var x = 0; x < moonletData.WorldSize.x; x++)
             {
@@ -673,14 +626,14 @@ namespace MiniBase
                     if (moonletData.Type == Moonlet.Start || x < (moonletData.Left() + MiniBaseOptions.CornerSize) ||
                         x > (moonletData.Right() - MiniBaseOptions.CornerSize))
                     {
-                        addBorderCell(x, y, borderMat);
+                        AddBorderCell(ref simData, borderCells, x, y, borderMat);
                     }
                 }
 
                 // Bottom border
                 for (var y = moonletData.Bottom(true); y < moonletData.Bottom(); y++)
                 {
-                    addBorderCell(x, y, borderMat);
+                    AddBorderCell(ref simData, borderCells, x, y, borderMat);
                 }
             }
 
@@ -690,13 +643,13 @@ namespace MiniBase
                 // Left border
                 for (var x = moonletData.Left(true); x < moonletData.Left(); x++)
                 {
-                    addBorderCell(x, y, borderMat);
+                    AddBorderCell(ref simData, borderCells, x, y, borderMat);
                 }
 
                 // Right border
                 for (var x = moonletData.Right(); x < moonletData.Right(true); x++)
                 {
-                    addBorderCell(x, y, borderMat);
+                    AddBorderCell(ref simData, borderCells, x, y, borderMat);
                 }
             }
 
@@ -718,15 +671,15 @@ namespace MiniBase
                             ? WorldGen.unobtaniumElement
                             : ElementLoader.FindElementByHash(SimHashes.Glass);
 
-                        addBorderCell(leftCenterX + i, bottomY, borderMat);
-                        addBorderCell(leftCenterX - i, bottomY, borderMat);
-                        addBorderCell(rightCenterX + i, bottomY, borderMat);
-                        addBorderCell(rightCenterX - i, bottomY, borderMat);
+                        AddBorderCell(ref simData, borderCells, leftCenterX + i, bottomY, borderMat);
+                        AddBorderCell(ref simData, borderCells, leftCenterX - i, bottomY, borderMat);
+                        AddBorderCell(ref simData, borderCells, rightCenterX + i, bottomY, borderMat);
+                        AddBorderCell(ref simData, borderCells, rightCenterX - i, bottomY, borderMat);
 
-                        addBorderCell(leftCenterX + i, topY, borderMat);
-                        addBorderCell(leftCenterX - i, topY, borderMat);
-                        addBorderCell(rightCenterX + i, topY, borderMat);
-                        addBorderCell(rightCenterX - i, topY, borderMat);
+                        AddBorderCell(ref simData, borderCells, leftCenterX + i, topY, borderMat);
+                        AddBorderCell(ref simData, borderCells, leftCenterX - i, topY, borderMat);
+                        AddBorderCell(ref simData, borderCells, rightCenterX + i, topY, borderMat);
+                        AddBorderCell(ref simData, borderCells, rightCenterX - i, topY, borderMat);
                     }
                 }
             }
@@ -738,7 +691,9 @@ namespace MiniBase
                 switch (options.SpaceAccess)
                 {
                     case AccessType.Full:
-                        addBorderCells(
+                        AddBorderCells(
+                            ref simData,
+                            borderCells,
                             moonletData.Left() + MiniBaseOptions.CornerSize,
                             moonletData.Right() - MiniBaseOptions.CornerSize,
                             moonletData.Top(),
@@ -748,7 +703,9 @@ namespace MiniBase
                         break;
                     case AccessType.Classic:
                         // Left cutout
-                        addBorderCells(
+                        AddBorderCells(
+                            ref simData,
+                            borderCells, 
                             moonletData.Left() + MiniBaseOptions.CornerSize,
                             Math.Min(
                                 moonletData.Left() + MiniBaseOptions.CornerSize + MiniBaseOptions.SpaceAccessSize,
@@ -759,7 +716,9 @@ namespace MiniBase
                         );
 
                         // Right cutout
-                        addBorderCells(
+                        AddBorderCells(
+                            ref simData,
+                            borderCells, 
                             Math.Max(
                                 moonletData.Right() - MiniBaseOptions.CornerSize - MiniBaseOptions.SpaceAccessSize,
                                 moonletData.Left() + MiniBaseOptions.CornerSize),
@@ -775,7 +734,9 @@ namespace MiniBase
                 if ((options.TunnelAccess & TunnelAccessType.Left) > 0)
                 {
                     // Ceiling cutout
-                    addBorderCells(
+                    AddBorderCells(
+                        ref simData,
+                        borderCells, 
                         MiniBaseOptions.BorderSize,
                         Math.Min(
                             MiniBaseOptions.BorderSize + MiniBaseOptions.SpaceAccessSize,
@@ -786,7 +747,9 @@ namespace MiniBase
                     );
 
                     // Wall cutout
-                    addBorderCells(
+                    AddBorderCells(
+                        ref simData,
+                        borderCells, 
                         moonletData.Left(true),
                         moonletData.Left(),
                         moonletData.Bottom() + MiniBaseOptions.CornerSize,
@@ -798,7 +761,9 @@ namespace MiniBase
                 if ((options.TunnelAccess & TunnelAccessType.Right) > 0)
                 {
                     // Ceiling cutout
-                    addBorderCells(
+                    AddBorderCells(
+                        ref simData,
+                        borderCells, 
                         Math.Max(
                             moonletData.WorldSize.x - MiniBaseOptions.BorderSize - MiniBaseOptions.SpaceAccessSize,
                             MiniBaseOptions.BorderSize),
@@ -809,7 +774,9 @@ namespace MiniBase
                     );
 
                     // Wall cutout
-                    addBorderCells(
+                    AddBorderCells(
+                        ref simData,
+                        borderCells, 
                         moonletData.Right(),
                         moonletData.Right(true),
                         moonletData.Bottom() + MiniBaseOptions.CornerSize,
@@ -826,7 +793,7 @@ namespace MiniBase
         /// Create and place a feature (geysers, volcanoes, vents, etc) given a feature type
         /// </summary>
         /// <param name="data"></param>
-        /// <param name="cells"></param>
+        /// <param name="simData"></param>
         /// <param name="type"></param>
         /// <param name="pos"></param>
         /// <param name="coverMaterial"></param>
@@ -834,7 +801,7 @@ namespace MiniBase
         /// <param name="cover"></param>
         private static void PlaceGeyser(
             Data data,
-            Sim.Cell[] cells,
+            ref WorldgenSimData simData,
             FeatureType type,
             Vector2I pos,
             Element coverMaterial,
@@ -892,7 +859,7 @@ namespace MiniBase
             {
                 for (var x = pos.x - 1; x < pos.x + 3; x++)
                 {
-                    cells[Grid.XYToCell(x, pos.y - 1)].SetValues(WorldGen.unobtaniumElement, ElementLoader.elements);
+                    simData.cells[Grid.XYToCell(x, pos.y - 1)].SetValues(WorldGen.unobtaniumElement, ElementLoader.elements);
                 }
             }
 
@@ -903,9 +870,9 @@ namespace MiniBase
                 {
                     for (var y = pos.y; y < pos.y + 3; y++)
                     {
-                        if (!ElementLoader.elements[cells[Grid.XYToCell(x, y)].elementIdx].IsSolid)
+                        if (!ElementLoader.elements[simData.cells[Grid.XYToCell(x, y)].elementIdx].IsSolid)
                         {
-                            cells[Grid.XYToCell(x, y)].SetValues(coverMaterial, GetPhysicsData(coverMaterial),
+                            simData.cells[Grid.XYToCell(x, y)].SetValues(coverMaterial, GetPhysicsData(coverMaterial),
                                 ElementLoader.elements);
                         }
                     }
@@ -917,10 +884,10 @@ namespace MiniBase
         /// Places teleporters and warp conduits if enabled by the player.
         /// </summary>
         /// <param name="data"></param>
-        /// <param name="cells"></param>
+        /// <param name="simData"></param>
         /// <param name="moonletData"></param>
         /// <returns>Set of reserved positions by the teleporters.</returns>
-        private static ISet<Vector2I> PlaceWarpPortals(Data data, Sim.Cell[] cells, MoonletData moonletData)
+        private static ISet<Vector2I> PlaceWarpPortals(Data data, ref WorldgenSimData simData, MoonletData moonletData)
         {
             var reserved = new HashSet<Vector2I>();
 
@@ -934,24 +901,6 @@ namespace MiniBase
             }
 
             var inCorners = MiniBaseOptions.Instance.TeleporterPlacement == WarpPlacementType.Corners;
-
-            var vacuum = ElementLoader.FindElementByHash(SimHashes.Vacuum);
-
-            var clearCells = new Action<int, int, int, int>((x0, x1, y0, y1) =>
-            {
-                for (var x = x0; x < x1; x++)
-                {
-                    for (var y = y0; y < y1; y++)
-                    {
-                        cells[Grid.XYToCell(x, y)].SetValues(vacuum, ElementLoader.elements);
-                        reserved.Add(new Vector2I(x, y));
-                    }
-
-                    data.gameSpawnData.buildings.Add(new Prefab("TilePOI", Prefab.Type.Building, x, y0 - 1,
-                        SimHashes.SandStone));
-                    reserved.Add(new Vector2I(x, y0 - 1));
-                }
-            });
 
             // teleporter positions
             var tpSenderPos = new Vector2I(
@@ -975,44 +924,44 @@ namespace MiniBase
                     portal = new Prefab("WarpPortal", Prefab.Type.Other, tpSenderPos.x, tpSenderPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
                     // dupe teleporter receiver
                     portal = new Prefab("WarpReceiver", Prefab.Type.Other, tpReceiverPos.x, tpReceiverPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
                     // conduit sender
                     portal = new Prefab("WarpConduitSender", Prefab.Type.Other, wcSenderPos.x, wcSenderPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
                     // conduit receiver
                     portal = new Prefab("WarpConduitReceiver", Prefab.Type.Other, wcReceiverPos.x, wcReceiverPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
                     break;
                 case Moonlet.Second:
                     // dupe teleporter sender
                     portal = new Prefab("WarpPortal", Prefab.Type.Other, tpSenderPos.x, tpSenderPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
                     // dupe teleporter receiver
                     portal = new Prefab("WarpReceiver", Prefab.Type.Other, tpReceiverPos.x, tpReceiverPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 2, portal.location_y, portal.location_y + 3);
                     // conduit sender
                     portal = new Prefab("WarpConduitSender", Prefab.Type.Other, wcSenderPos.x, wcSenderPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
                     // conduit receiver
                     portal = new Prefab("WarpConduitReceiver", Prefab.Type.Other, wcReceiverPos.x, wcReceiverPos.y,
                         SimHashes.Katairite);
                     data.gameSpawnData.otherEntities.Add(portal);
-                    clearCells(portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
+                    ClearCells(ref simData, data, reserved, portal.location_x - 1, portal.location_x + 3, portal.location_y, portal.location_y + 3);
                     break;
             }
 
@@ -1069,19 +1018,19 @@ namespace MiniBase
         /// <summary>
         /// 
         /// </summary>
-        /// <param name="cells"></param>
+        /// <param name="simData"></param>
         /// <param name="spawnList"></param>
         /// <param name="biome"></param>
         /// <param name="biomeCells"></param>
         /// <param name="reservedCells"></param>
         private static void PlaceSpawnables(
-            Sim.Cell[] cells,
+            ref WorldgenSimData simData,
             List<Prefab> spawnList,
             MiniBaseBiomeProfile biome,
             ISet<Vector2I> biomeCells,
             ISet<Vector2I> reservedCells)
         {
-            var spawnStruct = GetSpawnPoints(cells, biomeCells.Except(reservedCells));
+            var spawnStruct = GetSpawnPoints(simData.cells, biomeCells.Except(reservedCells));
             PlaceSpawnables(spawnList, biome.SpawnablesOnFloor, spawnStruct.OnFloor, Prefab.Type.Pickupable);
             PlaceSpawnables(spawnList, biome.SpawnablesOnCeil, spawnStruct.OnCeil, Prefab.Type.Pickupable);
             PlaceSpawnables(spawnList, biome.SpawnablesInGround, spawnStruct.InGround, Prefab.Type.Pickupable);
@@ -1135,13 +1084,14 @@ namespace MiniBase
             {
                 mass = defaultData.mass * modifier *
                        (element.IsSolid ? MiniBaseOptions.Instance.GetResourceModifier() : 1f),
+                // ReSharper disable once CompareOfFloatsByEqualityOperator
                 temperature = temperature == -1f ? defaultData.temperature : temperature,
                 pressure = defaultData.pressure
             };
         }
 
         /// <summary>
-        /// Returns a coherent noisemap normalized between [0.0, 1.0]
+        /// Returns a coherent noise map normalized between [0.0, 1.0]
         /// </summary>
         /// <param name="r"></param>
         /// <param name="width"></param>
@@ -1243,6 +1193,80 @@ namespace MiniBase
         }
 
         #endregion
+        
+        private static void SetTerrain(
+            ref WorldgenSimData simData,
+            float[,] noiseMap,
+            MiniBaseBiomeProfile biome,
+            ISet<Vector2I> positions)
+        {
+            var diseaseDb = Db.Get().Diseases;
+            var diseaseDict = new Dictionary<DiseaseID, byte>()
+            {
+                { DiseaseID.None, byte.MaxValue },
+                { DiseaseID.Slimelung, diseaseDb.GetIndex(diseaseDb.SlimeGerms.id) },
+                { DiseaseID.FoodPoisoning, diseaseDb.GetIndex(diseaseDb.FoodGerms.id) },
+            };
+
+            foreach (var pos in positions)
+            {
+                var e = noiseMap[pos.x, pos.y];
+                var bandInfo = biome.GetBand(e);
+                var element = bandInfo.GetElement();
+                var elementData = biome.GetPhysicsData(bandInfo);
+                var cell = Grid.PosToCell(pos);
+                simData.cells[cell].SetValues(element, elementData, ElementLoader.elements);
+                simData.diseaseCells[cell] = new Sim.DiseaseCell()
+                {
+                    diseaseIdx = Db.Get().Diseases.GetIndex(diseaseDict[bandInfo.Disease]),
+                    elementCount = _random.Next(10000, 1000000),
+                };
+            }
+        }
+
+        private static void AddBorderCells(ref WorldgenSimData simData, HashSet<Vector2I> borderCells, int xMin, int xMax, int yMin, int yMax, Element e)
+        {
+            for (var x = xMin; x < xMax; x++)
+            {
+                for (var y = yMin; y < yMax; y++)
+                {
+                    AddBorderCell(ref simData, borderCells, x, y, e);
+                }
+            }
+        }
+
+        private static void AddBorderCell(ref WorldgenSimData simData, HashSet<Vector2I> borderCells, int x, int y, Element e)
+        {
+            var cell = Grid.XYToCell(x, y);
+            if (Grid.IsValidCell(cell))
+            {
+                borderCells.Add(new Vector2I(x, y));
+                simData.cells[cell].SetValues(e, ElementLoader.elements);
+            }
+        }
+
+        private static void ClearCells(
+            ref WorldgenSimData simData,
+            Data data,
+            HashSet<Vector2I> reserved,
+            int x0,
+            int x1,
+            int y0,
+            int y1)
+        {
+            for (var x = x0; x < x1; x++)
+            {
+                for (var y = y0; y < y1; y++)
+                {
+                    simData.cells[Grid.XYToCell(x, y)].SetValues(WorldGen.vacuumElement, ElementLoader.elements);
+                    reserved.Add(new Vector2I(x, y));
+                }
+
+                data.gameSpawnData.buildings.Add(new Prefab("TilePOI", Prefab.Type.Building, x, y0 - 1,
+                    SimHashes.SandStone));
+                reserved.Add(new Vector2I(x, y0 - 1));
+            }
+        }
 
         #region Fields
 

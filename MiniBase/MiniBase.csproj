@@ -1,6 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <ProjectGuid>{F4FF2774-AD08-4369-AA33-B0611B8AA06E}</ProjectGuid>
     <Configurations>Debug;Release</Configurations>
@@ -8,10 +6,13 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>MiniBase</RootNamespace>
     <AssemblyName>MiniBase</AssemblyName>
-    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <TargetFramework>netstandard2.1</TargetFramework>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
+    <Version>1.2.6</Version>
+    <AssemblyVersion>1.2.6</AssemblyVersion>
   </PropertyGroup>
+  
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
@@ -22,6 +23,7 @@
     <WarningLevel>4</WarningLevel>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
+  
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
@@ -31,6 +33,7 @@
     <WarningLevel>4</WarningLevel>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
+  
   <ItemGroup>
     <Reference Include="0Harmony">
       <HintPath>../lib/0Harmony.dll</HintPath>
@@ -52,16 +55,6 @@
       <HintPath>../lib/Newtonsoft.Json.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="PLib, Version=4.19.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <HintPath>..\packages\PLib.4.19.0\lib\net471\PLib.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Runtime.InteropServices.RuntimeInformation" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Xml" />
     <Reference Include="Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>../lib/Unity.TextMeshPro.dll</HintPath>
@@ -97,35 +90,7 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
-  <ItemGroup>
-    <Compile Include="MiniBaseBiomeProfile.cs" />
-    <Compile Include="MiniBaseOptions.cs" />
-    <Compile Include="Mod.cs" />
-    <Compile Include="MiniBaseWorldGen.cs" />
-    <Compile Include="Model\BandInfo.cs" />
-    <Compile Include="Model\Enums\AccessType.cs" />
-    <Compile Include="Model\Enums\BaseSize.cs" />
-    <Compile Include="Model\Enums\BiomeType.cs" />
-    <Compile Include="Model\Enums\CoreType.cs" />
-    <Compile Include="Model\Enums\CornerType.cs" />
-    <Compile Include="Model\Enums\DiseaseID.cs" />
-    <Compile Include="Model\Enums\FeatureType.cs" />
-    <Compile Include="Model\Enums\Intensity.cs" />
-    <Compile Include="Model\Enums\MeteorShowerType.cs" />
-    <Compile Include="Model\Enums\Moonlet.cs" />
-    <Compile Include="Model\Enums\ResourceModifier.cs" />
-    <Compile Include="Model\Enums\SideType.cs" />
-    <Compile Include="Model\Enums\TunnelAccessType.cs" />
-    <Compile Include="Model\Enums\WarpPlacementType.cs" />
-    <Compile Include="Model\MoonletData.cs" />
-    <Compile Include="Model\Octave.cs" />
-    <Compile Include="Model\Profiles\MiniBaseBiomeProfiles.cs" />
-    <Compile Include="Model\Profiles\MiniBaseCoreBiomeProfiles.cs" />
-    <Compile Include="Model\SpawnPoints.cs" />
-    <Compile Include="Patches.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="STRINGS.cs" />
-  </ItemGroup>
+  
   <ItemGroup>
     <None Include="mod.yaml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -135,6 +100,7 @@
     </None>
     <None Include="packages.config" />
   </ItemGroup>
+  
   <ItemGroup>
     <Content Include="ILRepack.targets" />
     <Content Include="ModAssets\dlc\expansion1\worldgen\clusters\MiniBase.yaml" />
@@ -150,20 +116,35 @@
     <Content Include="ModAssets\worldgen\clusters\MiniBase.yaml" />
     <Content Include="ModAssets\worldgen\worlds\MiniBase.yaml" />
   </ItemGroup>
+  
   <ItemGroup>
     <ProjectReference Include="..\ModUtils\ModUtils.csproj">
       <Project>{339718fb-7413-4efc-bc53-70e1b5e0d027}</Project>
       <Name>ModUtils</Name>
     </ProjectReference>
   </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  
+  <ItemGroup>
+    <PackageReference Include="PLib" Version="4.26.0" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <Folder Include="Properties\" />
+  </ItemGroup>
+  
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
     </PropertyGroup>
-    <Error Condition="!Exists('..\packages\Microsoft.NETFramework.ReferenceAssemblies.net471.1.0.3\build\Microsoft.NETFramework.ReferenceAssemblies.net471.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.NETFramework.ReferenceAssemblies.net471.1.0.3\build\Microsoft.NETFramework.ReferenceAssemblies.net471.targets'))" />
     <Error Condition="!Exists('..\packages\ILRepack.Lib.MSBuild.Task.2.0.44.1\build\ILRepack.Lib.MSBuild.Task.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\ILRepack.Lib.MSBuild.Task.2.0.44.1\build\ILRepack.Lib.MSBuild.Task.targets'))" />
   </Target>
-  <Import Project="..\packages\Microsoft.NETFramework.ReferenceAssemblies.net471.1.0.3\build\Microsoft.NETFramework.ReferenceAssemblies.net471.targets" Condition="Exists('..\packages\Microsoft.NETFramework.ReferenceAssemblies.net471.1.0.3\build\Microsoft.NETFramework.ReferenceAssemblies.net471.targets')" />
+  <PropertyGroup>
+    <!-- Pin the ILRepack targets file to an absolute path. $(ProjectDir) is empty during
+         project-body evaluation, so the ILRepack package falls back to the relative path
+         'ILRepack.targets', whose Exists() check resolves against the current working
+         directory and fails when building from outside the project folder.
+         $(MSBuildProjectDirectory) is always available at evaluation time. -->
+    <ILRepackTargetsFile>$(MSBuildProjectDirectory)/ILRepack.targets</ILRepackTargetsFile>
+  </PropertyGroup>
   <Import Project="..\packages\ILRepack.Lib.MSBuild.Task.2.0.44.1\build\ILRepack.Lib.MSBuild.Task.targets" Condition="Exists('..\packages\ILRepack.Lib.MSBuild.Task.2.0.44.1\build\ILRepack.Lib.MSBuild.Task.targets')" />
 </Project>
