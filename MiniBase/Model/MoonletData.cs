@@ -223,7 +223,7 @@ namespace MiniBase.Model
         internal const string DlcSecondMap = "expansion1::worlds/BabyOilyMoonlet";
         internal const string DlcMarshyMap = "expansion1::worlds/BabyMarshyMoonlet";
         internal const string DlcNiobiumMap = "expansion1::worlds/BabyNiobiumMoonlet";
-        internal const string DlcFrozenForestMap = "expansion1::worlds/BabyFrozedForestStart";
+        internal const string DlcFrozenForestMap = "expansion1::worlds/BabyForestFrozen";
         internal const string DlcBadlandsMap = "expansion1::worlds/BabyBadlands";
         internal const string DlcFlippedMap = "expansion1::worlds/BabyFlipped";
         internal const string DlcMetallicSwampyMap = "expansion1::worlds/BabyMetallicSwampy";
