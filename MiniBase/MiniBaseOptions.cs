@@ -284,6 +284,7 @@ namespace MiniBase
         public void Configure(ProcGen.World world)
         {
             // configure cosmic radiation intensity
+            world.fixedTraits.Clear();
             switch (SpaceRads)
             {
                 case Intensity.VeryVeryLow:
