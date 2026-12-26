@@ -363,6 +363,56 @@ namespace MiniBase
         }
 
         /// <summary>
+        /// Add the extra care packages of the original MiniBase mod.
+        /// </summary>
+        [HarmonyPatch(typeof(Immigration), "ConfigureCarePackages")]
+        public static class Immigration_ConfigureCarePackages_Patch
+        {
+            public static void Postfix(List<CarePackageInfo> ___carePackages)
+            {
+                // The cluster is checked when a package is drawn, other clusters are not affected
+                void AddItem(string id, float amount, int cycle = 0) =>
+                    ___carePackages.Add(new CarePackageInfo(id, amount,
+                        () => GameClock.Instance.GetCycle() >= cycle && MoonletData.IsMiniBaseCluster()));
+
+                void AddElement(SimHashes element, float amount, int cycle = 0) =>
+                    AddItem(ElementLoader.FindElementByHash(element).tag.ToString(), amount, cycle);
+
+                // Minerals
+                AddElement(SimHashes.Granite, 2000f);
+                AddElement(SimHashes.IgneousRock, 2000f);
+                AddElement(SimHashes.Obsidian, 2000f, 24);
+                AddElement(SimHashes.Salt, 2000f);
+                AddElement(SimHashes.BleachStone, 2000f, 12);
+                AddElement(SimHashes.Fossil, 1000f, 24);
+                // Metals
+                AddElement(SimHashes.IronOre, 1000f);
+                AddElement(SimHashes.FoolsGold, 1000f, 12);
+                AddElement(SimHashes.Wolframite, 500f, 24);
+                AddElement(SimHashes.Lead, 1000f, 36);
+                AddElement(SimHashes.AluminumOre, 500f, 24);
+                // Liquids
+                AddElement(SimHashes.DirtyWater, 2000f, 12);
+                AddElement(SimHashes.CrudeOil, 1000f, 24);
+                AddElement(SimHashes.Petroleum, 1000f, 48);
+                // Gases
+                AddElement(SimHashes.ChlorineGas, 50f);
+                AddElement(SimHashes.Methane, 50f, 24);
+                // Plants
+                AddItem("BasicSingleHarvestPlantSeed", 4f);             // Mealwood
+                AddItem("SeaLettuceSeed", 3f);                          // Waterweed
+                AddItem("SaltPlantSeed", 3f);                           // Dasha Saltvine
+                AddItem("BulbPlantSeed", 3f);                           // Buddy Bud
+                AddItem("ColdWheatSeed", 8f);                           // Sleet Wheat
+                AddItem("BeanPlantSeed", 5f);                           // Nosh Bean
+                AddItem("EvilFlowerSeed", 1f, 36);                      // Sporechid
+                // Critters
+                AddItem("PacuEgg", 3f);                                 // Pacu
+                AddItem("Glom", 1f, 24);                                // Morb
+            }
+        }
+
+        /// <summary>
         /// Remove the need to discover items for them to be available in the printing pod.
         /// </summary>
         [HarmonyPatch(typeof(Immigration), "DiscoveredCondition")]
