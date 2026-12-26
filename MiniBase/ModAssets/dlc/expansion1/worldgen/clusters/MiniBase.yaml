@@ -26,6 +26,10 @@ worldPlacements:
   allowedRings:
     min: 7
     max: 7
+- world: expansion1::worlds/BabyForestFrozen # Natural frozen forest moonlet
+  allowedRings:
+    min: 5
+    max: 5
 - world: expansion1::worlds/BabyBadlands # Natural badlands moonlet
   allowedRings:
     min: 5
