@@ -142,7 +142,8 @@ namespace MiniBase
         
         [Option("Frozen forest mini-moonlet distance", "Distance from the center of the starmap the frozen forest mini-moonlet is located", SpacedOutOnlyCategory)]
         [Limit(3, 11)]
-        public int FrozenForestMoonletDistance { get; set; }
+        [JsonProperty]
+        public int FrozenForestMoonletDistance { get; set; } = 5;
 
         [Option("Badlands mini-moonlet", "A rocky and barren mini-moonlet with an overabundance of minerals.", SpacedOutOnlyCategory)]
         [JsonProperty]
@@ -150,6 +151,7 @@ namespace MiniBase
 
         [Option("Badlands mini-moonlet distance", "Distance from the center of the starmap the badlands mini-moonlet is located", SpacedOutOnlyCategory)]
         [Limit(3, 11)]
+        [JsonProperty]
         public int BadlandsMoonletDistance { get; set; } = 5;
 
         [Option("Flipped mini-moonlet", "An asteroid in which the surface is molten hot lava and the core is livable.", SpacedOutOnlyCategory)]
@@ -158,6 +160,7 @@ namespace MiniBase
 
         [Option("Flipped mini-moonlet distance", "Distance from the center of the starmap the flipped mini-moonlet is located", SpacedOutOnlyCategory)]
         [Limit(3, 11)]
+        [JsonProperty]
         public int FlippedMoonletDistance { get; set; } = 5;
 
         [Option("Metallic swampy mini-moonlet", "A small swampy world with an abundance of renewable metal.", SpacedOutOnlyCategory)]
@@ -166,6 +169,7 @@ namespace MiniBase
 
         [Option("Metallic swampy mini-moonlet distance", "Distance from the center of the starmap the metallic swampy mini-moonlet is located", SpacedOutOnlyCategory)]
         [Limit(3, 11)]
+        [JsonProperty]
         public int MetallicSwampyMoonletDistance { get; set; } = 5;
 
         [Option("Radioactive ocean mini-moonlet", "An irradiated world with renewable water sources.", SpacedOutOnlyCategory)]
@@ -174,6 +178,7 @@ namespace MiniBase
 
         [Option("Radioactive ocean mini-moonlet distance", "Distance from the center of the starmap the radioactive ocean mini-moonlet is located", SpacedOutOnlyCategory)]
         [Limit(3, 11)]
+        [JsonProperty]
         public int RadioactiveOceanMoonletDistance { get; set; } = 5;
         
         [Option("Teleporter placement", "Controls where teleporters are placed if enabled.", SpacedOutOnlyCategory)]
