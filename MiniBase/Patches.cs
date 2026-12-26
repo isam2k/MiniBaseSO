@@ -130,6 +130,11 @@ namespace MiniBase
         [HarmonyPatch(typeof(ColonyDestinationSelectScreen), "OnSpawn")]
         public static class ColonyDestinationSelectScreen_OnSpawn_Patch
         {
+            // The game loads the cluster only once per session, so keep the
+            // original lists and apply the current options to them every time.
+            private static List<WorldPlacement> _defaultWorlds;
+            private static List<SpaceMapPOIPlacement> _defaultPois;
+
             public static void Prefix()
             {
                 MiniBaseOptions.Reload();
@@ -189,9 +194,11 @@ namespace MiniBase
                 // get the list of worlds to spawn, which will also contain
                 // some worlds the user can disallow in the options. process
                 // the list according to the options and save the updated list
-                var defaultPlacements = cluster.worldPlacements;
+                _defaultWorlds = _defaultWorlds ?? cluster.worldPlacements;
+                _defaultPois = _defaultPois ?? cluster.poiPlacements;
                 cluster.worldPlacements = new List<WorldPlacement>();
-                foreach (var world in defaultPlacements)
+                cluster.poiPlacements = new List<SpaceMapPOIPlacement>(_defaultPois);
+                foreach (var world in _defaultWorlds)
                 {
                     if (!MiniBaseOptions.Instance.GetWorldParameters(world, out var distance))
                     {
